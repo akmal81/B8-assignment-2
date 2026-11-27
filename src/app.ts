@@ -1,5 +1,6 @@
 import express, { type Application, type Request, type Response } from "express";
 import { routerIndex } from "./router";
+import { globalErrorHandler } from "./errorHandler/globalErrorHandler";
 
 
 const app:Application = express();
@@ -18,4 +19,8 @@ app.get("/", (req:Request, res:Response)=>{
 
 
 app.use("/api/v1", routerIndex);
+
+app.use(globalErrorHandler);
+
+
 export default app;

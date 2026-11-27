@@ -1,6 +1,6 @@
 export const UserRole={
 
-    admin:"ADMIN",
-    user:"USER",
+    organizer:"organizer",
+    attendee :"attendee",
 
 }

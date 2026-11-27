@@ -2,33 +2,42 @@ import config from "../../config";
 import { pool } from "../../initdb/initDb";
 import type { ILoginUsers, ISignupUsePayload } from "./auth.interfaces";
 import bcrypt from "bcrypt";
-import jwt from 'jsonwebtoken'
+import jwt, { type SignOptions } from 'jsonwebtoken'
+import { authRepository } from "./auth.repository";
+import { AppError } from "../../errorHandler/appErrorHandler";
+import { StatusCodes } from "http-status-codes";
 
 const signupUser = async (payload: ISignupUsePayload) => {
+
     const { name, email, password, role } = payload;
 
-    const isUserExists = await pool.query(`SELECT * FROM users WHERE email = $1`, [email]);
+    const isUserExists = await authRepository.findUserByEmail(email);
 
-    if (isUserExists.rows.length > 0) {
+    if (isUserExists) {
 
-        throw new Error("User already exists");
+         throw new AppError(StatusCodes.CONFLICT, "Email already registered");
     }
 
     const hashPassword = await bcrypt.hash(password, 10)
 
-    const user = await pool.query(`INSERT INTO users(name, email, password, role)VALUES($1,$2,$3,$4) RETURNING name, email, role`, [name, email, hashPassword, role]);
+    const data = { name, email, hashPassword, ...(role !== undefined && { role }) }
 
-    return user.rows[0];
+    const newUser = await authRepository.createUser(data)
+
+    return newUser
 }
+
+
+
 
 const loginUser = async (payload: ILoginUsers) => {
 
     const { email, password } = payload;
-    const isUserExist = await pool.query(`SELECT * FROM users WHERE email = $1`, [email]);
+    const isUserExist = await authRepository.findUserByEmail(email);
 
 
-    if (isUserExist.rows.length < 0) {
-        throw new Error("Please Signup first!!");
+    if (!isUserExist) { ///
+        throw new AppError(StatusCodes.CONFLICT, "Email already registered");
     }
 
     const user = isUserExist.rows[0];
@@ -46,9 +55,12 @@ const loginUser = async (payload: ILoginUsers) => {
         role: user.role
     }
 
+    const accessToken = jwt.sign(
+        jwtPayload, 
+        config.jwtsec as string, 
+        {expiresIn:"7d"});
 
 
-    const accessToken = jwt.sign(jwtPayload, config.jwtsec as string, { expiresIn: "10d" });
     delete user.password;
     return {
         accessToken: accessToken,
@@ -57,10 +69,10 @@ const loginUser = async (payload: ILoginUsers) => {
 }
 
 
-const getUsers = async()=> {
-const result = await pool.query(`SELECT name, email, role FROM users RETURNING name, email, role`)
+const getUsers = async () => {
+    const result = await pool.query(`SELECT name, email, role FROM users RETURNING name, email, role`)
 
-return result.rows
+    return result.rows
 }
 
 export const authServices = {

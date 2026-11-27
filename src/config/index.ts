@@ -7,7 +7,7 @@ const config ={
     port:process.env.PORT,
     conn:process.env.DATABASE_URL,
     jwtsec:process.env.JWT_SECRET,
-    jwtExpIn:process.env.JWT_EXPIRES_IN,
+    jwtExpIn:process.env.JWT_EXPIRES_IN!,
 
 }
 

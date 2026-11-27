@@ -1,6 +1,5 @@
-import type { NextFunction, Request, Response } from "express";
+import type { Request, Response } from "express";
 import { authServices } from "./auth.services";
-import { pool } from "../../initdb/initDb";
 import { catchAsync } from "../../utils/catchAsync";
 import sendRes from "../../utils/sendRes";
 import { StatusCodes } from "http-status-codes";
@@ -8,27 +7,26 @@ import { StatusCodes } from "http-status-codes";
 
 const signupUser = catchAsync(
     async (req:Request, res:Response) => {
-        
         const result = await authServices.signupUser(req.body);
-console.log(result);
         sendRes(res,{
-            statusCode:StatusCodes.OK,
+            statusCode:StatusCodes.CREATED,
             success:true,
             message:"User created successfully!!",
-
-            data:result.rows[0]
+            data:result
         })
     }
 )
+
+
 const loginUser = catchAsync(
     async (req:Request, res:Response) => {
         
         const result = await authServices.loginUser(req.body);
-console.log(result);
+
         sendRes(res,{
             statusCode:StatusCodes.OK,
             success:true,
-            message:"User created successfully!!",
+            message:"User registered successfully",
 
             data:result
         })
